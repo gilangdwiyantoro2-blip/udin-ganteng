@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head><title>API Streak Reminder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        h1 {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .streak-display {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3);
+        }
+
+        .streak-number {
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .streak-label {
+            font-size: 1.3em;
+            color: #ff6b6b;
+            font-weight: 600;
+        }
+
+        .last-date {
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 5px 15px rgba(78, 205, 196, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(78, 205, 196, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .reset-btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .reset-btn:hover {
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.6);
+        }
+
+        .motivation {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            font-style: italic;
+            color: #555;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4ecdc4;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+                margin: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .streak-number {
+                font-size: 3em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 API Streak</h1>
+        <p class="subtitle">Jaga konsistensi API calling kamu!</p>
+        
+        <div class="streak-display">
+            <div class="streak-number" id="streakCount">0</div>
+            <div class="streak-label">Hari Berturut-turut</div>
+            <div class="last-date" id="lastDate">-</div>
+        </div>
+
+        <button class="btn" onclick="updateStreak()">
+            ✅ Sudah Call API Hari Ini
+        </button>
+        <button class="btn reset-btn" onclick="resetStreak()">
+            🔄 Reset Streak
+        </button>
+
+        <div class="motivation" id="motivation">
+            "Konsistensi adalah kunci keberhasilan!"
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        const motivations = [
+            "Konsistensi adalah kunci keberhasilan!",
+            "Satu hari lagi, satu langkah lebih dekat ke goal!",
+            "Streak ini menunjukkan dedikasimu! 💪",
+            "Keep going! You're doing great! 🚀",
+            "Setiap hari adalah kesempatan baru! ✨",
+            "Jangan putuskan streak-mu! 🔥",
+            "Kamu sudah sejauh ini, lanjutkan! 💯"
+        ];
+
+        function getStreakData() {
+            return JSON.parse(localStorage.getItem('apiStreak') || '{}');
+        }
+
+        function saveStreakData(data) {
+            localStorage.setItem('apiStreak', JSON.stringify(data));
+        }
+
+        function calculateStreak() {
+            const data = getStreakData();
+            const today = new Date().toDateString();
+            
+            if (data.lastDate === today) {
+                return data.streak || 0;
+            }
+            
+            if (data.lastDate) {
+                const lastDate = new Date(data.lastDate);
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                
+                if (lastDate.toDateString() === yesterday.toDateString()) {
+                    return (data.streak || 0) + 1;
+                }
+            }
+            
+            return 1;
+        }
+
+        function updateStreak() {
+            const today = new Date().toDateString();
+            const newStreak = calculateStreak();
+            
+            const streakData = {
+                streak: newStreak,
+                lastDate: today,
+                updatedAt: new Date().toISOString()
+            };
+            
+            saveStreakData(streakData);
+            displayStreak();
+            showNotification(`✅ Streak updated! ${newStreak} hari berturut-turut!`);
+            
+            // Update motivation
+            document.getElementById('motivation').textContent = 
+                motivations[Math.floor(Math.random() * motivations.length)];
+        }
+
+        function resetStreak() {
+            if (confirm('Yakin mau reset streak? Progress akan hilang nih! 😢')) {
+                localStorage.removeItem('apiStreak');
+                displayStreak();
+                showNotification('🔄 Streak direset!');
+            }
+        }
+
+        function displayStreak() {
+            const data = getStreakData();
+            const streak = calculateStreak();
+            
+            document.getElementById('streakCount').textContent = streak;
+            document.getElementById('lastDate').textContent = 
+                data.lastDate ? `Terakhir: ${new Date(data.lastDate).toLocaleDateString('id-ID')}` : '-';
+        }
+
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize
+        displayStreak();
+
+        // PWA-like reminder (cek setiap 1 jam)
+        setInterval(() => {
+            const data = getStreakData();
+            const today = new Date().toDateString();
+            if (data.lastDate !== today) {
+                showNotification('⏰ Sudah call API hari ini belum? Jangan putuskan streak! 🔥');
+            }
+        }, 3600000); // 1 jam
+
+        // Service Worker untuk PWA (optional)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js');
+            });
+        }
+    </script>
+</body>
+</html>
+<body>
+    
+</body>
+</html>
